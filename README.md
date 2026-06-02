@@ -1,89 +1,155 @@
 # 🏠 SmartAccess Platform
 
-Sistema de Controle de Acesso Inteligente baseado em QR Code, IoT e Automação Residencial.
+> Plataforma de Controle de Acesso Inteligente baseada em QR Code, Android Scanner, ESP32 e IoT.
 
 ---
 
-## 📖 Sobre o Projeto
+# 📌 Visão Geral
 
-O SmartAccess é uma plataforma de automação residencial focada inicialmente no controle de acesso por QR Code.
+O SmartAccess é uma plataforma de automação residencial e controle de acesso desenvolvida para gerenciar visitantes, moradores e dispositivos de entrada através de QR Codes temporários.
 
-A solução permite que moradores e administradores gerem acessos temporários para visitantes através de um portal web.
+O sistema utiliza um dispositivo Android fixado na entrada da residência como terminal de leitura de QR Code, eliminando a necessidade de leitores dedicados ou Raspberry Pi.
 
-Os visitantes recebem um QR Code por e-mail e o apresentam em um dispositivo Android fixado na entrada da residência.
-
-O QR Code é validado em tempo real e, caso autorizado, um controlador IoT (ESP32) realiza a abertura do portão ou destravamento da fechadura magnética.
+Após a validação do QR Code, um controlador ESP32 recebe o comando através de MQTT e realiza a abertura do portão ou destravamento da fechadura magnética.
 
 ---
 
-## 🎯 Objetivos
+# 🎯 Objetivos do Projeto
 
-### MVP
+## MVP
 
 * Cadastro de moradores
 * Cadastro de visitantes
+* Agenda de acesso
 * Geração de QR Code
-* Agendamento de acesso
 * Envio de QR por e-mail
-* Aplicativo Android leitor de QR
-* Integração ESP32
-* Controle de portão eletrônico
+* Aplicativo Android Scanner
+* Integração MQTT
+* Controle de portão
 * Controle de fechadura magnética
+* Histórico de acessos
 
-### Evolução
+## Evolução Futura
 
 * Reconhecimento Facial
 * NFC
 * RFID
-* Biometria
-* Sensores IoT
+* Aplicativo do Morador
 * Automação Residencial
-* Alexa
-* Google Home
+* Sensores IoT
 * Dashboard Inteligente
 * IA Generativa
 
 ---
 
-# 🏗 Arquitetura
+# 🏗 Arquitetura da Solução
+
+```text
+                      CLOUD
+
+              React Admin Portal
+                       │
+                       ▼
+
+                 Node.js API
+                       │
+                       ▼
+
+                 MongoDB Atlas
+                       │
+                       ▼
+
+                  MQTT Broker
+
+                  ▲        ▼
+
+          Android Scanner   ESP32 Controller
+
+                  │                │
+
+                  │                ▼
+
+                  │        Relé Industrial
+
+                  │                │
+
+                  ▼                ▼
+
+            Leitura QR      Portão / Fechadura
+```
+
+---
+
+# 🔄 Fluxo de Funcionamento
+
+## Cadastro
+
+Administrador cria um visitante.
+
+```text
+Nome
+Email
+Data
+Hora Inicial
+Hora Final
+```
+
+---
+
+## Geração
+
+Sistema gera um QR Code único.
+
+```text
+QR Code + Token Assinado
+```
+
+---
+
+## Envio
+
+Visitante recebe:
+
+```text
+E-mail
+QR Code
+Período de Validade
+```
+
+---
+
+## Utilização
 
 ```text
 Visitante
-    │
-    ▼
 
-QR Code
+↓
 
-    │
-    ▼
+Apresenta QR
 
-Android Gate App
-(Leitor QR)
+↓
 
-    │
-    ▼
+Android Scanner
 
-Node.js API
+↓
 
-    │
-    ▼
+Backend API
 
-MongoDB Atlas
+↓
 
-    │
-    ▼
+Validação
 
-MQTT Broker
+↓
 
-    │
-    ▼
+MQTT
 
-ESP32 Controller
+↓
 
-    │
-    ▼
+ESP32
 
-Portão / Fechadura
+↓
+
+Portão Abre
 ```
 
 ---
@@ -91,38 +157,41 @@ Portão / Fechadura
 # 📦 Estrutura do Projeto
 
 ```text
-smartaccess-platform/
+smartaccess-platform
 
-├── backend-api/
+├── backend-api
 │
-├── frontend-web/
+├── frontend-web
 │
-├── mobile-app/
+├── mobile-scanner
 │
-├── iot-gateway/
+├── mobile-resident
 │
-├── infrastructure/
+├── esp32-controller
 │
-└── docs/
+├── docs
+│
+└── infrastructure
 ```
 
 ---
 
 # 🖥 Módulos
 
-## Frontend Web
+## frontend-web
 
 Portal administrativo.
 
-Responsável por:
+Funcionalidades:
 
 * Login
-* Cadastro de moradores
-* Cadastro de visitantes
-* Geração de QR Code
-* Agenda de acessos
 * Dashboard
+* Cadastro de Moradores
+* Cadastro de Visitantes
+* Agenda
+* QR Codes
 * Relatórios
+* Logs
 
 Tecnologias:
 
@@ -131,19 +200,23 @@ Tecnologias:
 * Material UI
 * Axios
 * React Router
+* React Hook Form
 
 ---
 
-## Backend API
+## backend-api
+
+API principal da plataforma.
 
 Responsável por:
 
 * Autenticação
-* Regras de negócio
-* Geração de QR Code
+* Geração de QR
 * Validação de acesso
+* Regras de negócio
 * Integração MQTT
 * Integração Email
+* Auditoria
 
 Tecnologias:
 
@@ -152,46 +225,63 @@ Tecnologias:
 * JWT
 * MongoDB
 * Mongoose
-* MQTT
+* MQTT.js
 * Nodemailer
 
 ---
 
-## Mobile App
+## mobile-scanner
 
-Aplicativo Android fixo na entrada.
+Aplicativo Android instalado na entrada.
 
-Funções:
+Responsável por:
 
-* Scanner QR Code
-* Validação de acesso
-* Feedback visual
-* Modo Kiosk
+* Ler QR Code
+* Validar acesso
+* Exibir status
+* Operar em modo Kiosk
 
 Tecnologias:
 
 * React Native
 * Expo
 * Expo Camera
+* Expo Barcode Scanner
 * Axios
 
 ---
 
-## IoT Gateway
+## mobile-resident
 
-Controlador responsável pela abertura física.
+Aplicativo futuro para moradores.
+
+Funcionalidades planejadas:
+
+* Criar visitantes
+* Abrir portão remotamente
+* Receber notificações
+* Consultar histórico
+
+---
+
+## esp32-controller
+
+Controlador físico de acesso.
+
+Responsável por:
+
+* Receber comandos MQTT
+* Acionar relé
+* Controlar fechadura
+* Controlar portão
 
 Hardware:
 
 * ESP32
 * Relé
+* Fonte 12V
 * Fechadura Magnética
 * Motor de Portão
-
-Protocolos:
-
-* MQTT
-* Wi-Fi
 
 ---
 
@@ -200,18 +290,18 @@ Protocolos:
 ```text
 backend-api/src
 
-├── config/
-├── controllers/
-├── middleware/
-├── models/
-├── repositories/
-├── routes/
-├── services/
-├── jobs/
-├── mqtt/
-├── utils/
-├── validators/
-├── tests/
+├── config
+├── controllers
+├── middleware
+├── models
+├── repositories
+├── routes
+├── services
+├── mqtt
+├── jobs
+├── utils
+├── validators
+├── tests
 └── server.js
 ```
 
@@ -222,32 +312,50 @@ backend-api/src
 ```text
 frontend-web/src
 
-├── assets/
-├── components/
-├── contexts/
-├── hooks/
-├── layouts/
-├── pages/
-├── routes/
-├── services/
-├── utils/
+├── assets
+├── components
+├── contexts
+├── hooks
+├── layouts
+├── pages
+├── routes
+├── services
+├── utils
 └── App.jsx
 ```
 
 ---
 
-# 📂 Estrutura Mobile
+# 📂 Estrutura Mobile Scanner
 
 ```text
-mobile-app/src
+mobile-scanner/src
 
-├── screens/
-├── components/
-├── services/
-├── contexts/
-├── hooks/
-├── routes/
+├── screens
+├── components
+├── services
+├── contexts
+├── hooks
+├── routes
 └── App.js
+```
+
+---
+
+# 📂 Estrutura ESP32
+
+```text
+esp32-controller
+
+├── src
+│
+├── include
+│
+├── lib
+│
+├── test
+│
+└── platformio.ini
 ```
 
 ---
@@ -264,9 +372,9 @@ residences
 visitors
 accesses
 devices
-logs
-notifications
 schedules
+notifications
+logs
 audit
 ```
 
@@ -283,11 +391,15 @@ Access Token
 Refresh Token
 ```
 
+---
+
 ## Senhas
 
 ```text
 bcrypt
 ```
+
+---
 
 ## Comunicação
 
@@ -297,9 +409,9 @@ TLS 1.3
 MQTTS
 ```
 
-## Controle de Acesso
+---
 
-RBAC
+## Controle de Permissões
 
 ```text
 ADMIN
@@ -309,17 +421,63 @@ VISITOR
 
 ---
 
-# 📧 Fluxo de Geração do QR Code
+# 📧 Processo de Geração de QR
 
-1. Administrador cria visitante.
-2. Define data e horário.
-3. Sistema gera token.
-4. Token é convertido em QR Code.
-5. QR é enviado por e-mail.
-6. Visitante apresenta QR no Android.
-7. API valida acesso.
-8. MQTT envia comando.
-9. ESP32 libera entrada.
+```text
+Administrador
+
+↓
+
+Cadastrar Visitante
+
+↓
+
+Definir Data e Hora
+
+↓
+
+Gerar Token
+
+↓
+
+Gerar QR
+
+↓
+
+Enviar Email
+
+↓
+
+Aguardar Utilização
+```
+
+---
+
+# 📡 MQTT
+
+## Tópicos
+
+```text
+smartaccess/access/open
+
+smartaccess/access/close
+
+smartaccess/device/status
+
+smartaccess/logs
+```
+
+---
+
+## Payload
+
+```json
+{
+  "action": "OPEN_GATE",
+  "deviceId": "ESP001",
+  "timestamp": "2026-06-15T10:00:00"
+}
+```
 
 ---
 
@@ -343,13 +501,7 @@ cd backend-api
 npm install
 ```
 
-Criar arquivo:
-
-```bash
-.env
-```
-
-Exemplo:
+Criar:
 
 ```env
 PORT=5000
@@ -363,6 +515,12 @@ EMAIL_USER=
 EMAIL_PASS=
 
 MQTT_HOST=
+
+MQTT_PORT=
+
+MQTT_USER=
+
+MQTT_PASSWORD=
 ```
 
 Executar:
@@ -385,14 +543,36 @@ npm run dev
 
 ---
 
-# Mobile
+# Android Scanner
 
 ```bash
-cd mobile-app
+cd mobile-scanner
 
 npm install
 
 npx expo start
+```
+
+---
+
+# ESP32
+
+Instalar:
+
+```text
+PlatformIO
+```
+
+Compilar:
+
+```bash
+pio run
+```
+
+Enviar para placa:
+
+```bash
+pio run --target upload
 ```
 
 ---
@@ -417,48 +597,85 @@ npm run test
 
 ## Sprint 1
 
-* Infraestrutura
+Infraestrutura
+
+* Repositórios
 * MongoDB Atlas
 * Backend Base
 * Frontend Base
 
+---
+
 ## Sprint 2
+
+Autenticação
 
 * Login
 * JWT
-* Perfis
+* Controle de Perfis
+
+---
 
 ## Sprint 3
 
-* Cadastro de Visitantes
+Visitantes
+
+* CRUD
+* Agenda
+
+---
 
 ## Sprint 4
 
-* QR Code
+QR Code
+
+* Geração
+* Validação
+
+---
 
 ## Sprint 5
 
-* Agenda de Acessos
+Email
+
+* Templates
+* Disparo
+
+---
 
 ## Sprint 6
 
-* Envio de E-mails
+Android Scanner
+
+* Leitura QR
+* Modo Kiosk
+
+---
 
 ## Sprint 7
 
-* Aplicativo Android
+ESP32
+
+* MQTT
+* Relé
+
+---
 
 ## Sprint 8
 
-* ESP32 MQTT
+Integração Completa
+
+* Fluxo ponta a ponta
+
+---
 
 ## Sprint 9
 
-* Integração Completa
+Produção
 
-## Sprint 10
-
-* Deploy Produção
+* Deploy
+* Observabilidade
+* Monitoramento
 
 ---
 
@@ -469,46 +686,35 @@ npm run test
 * QR Code
 * NFC
 * RFID
-* Facial
+* Reconhecimento Facial
 * Biometria
 
 ## Automação Residencial
 
-* Iluminação
-* Tomadas Inteligentes
+* Luzes
 * Sensores
+* Tomadas
 * Câmeras
 
 ## Inteligência Artificial
 
 * Assistente Virtual
-* Análise de Comportamento
+* Análise de Eventos
 * Alertas Inteligentes
 
 ---
 
 # 🤝 Contribuição
 
-1. Fork do projeto
-2. Criar branch
-
 ```bash
-git checkout -b feature/minha-feature
+git checkout -b feature/nova-feature
+
+git commit -m "Nova funcionalidade"
+
+git push origin feature/nova-feature
 ```
 
-3. Commit
-
-```bash
-git commit -m "Minha nova feature"
-```
-
-4. Push
-
-```bash
-git push origin feature/minha-feature
-```
-
-5. Abrir Pull Request
+Abrir Pull Request.
 
 ---
 
@@ -518,6 +724,17 @@ MIT License
 
 ---
 
-# 👨‍💻 Autor
+# 👨‍💻 Projeto
 
-Projeto desenvolvido para estudo, prototipação e futura evolução para plataforma SaaS de automação residencial e controle de acesso inteligente.
+SmartAccess Platform
+
+Arquitetura baseada em:
+
+* React
+* Node.js
+* MongoDB
+* Android Scanner
+* ESP32
+* MQTT
+
+Projetado para evoluir de um sistema de controle de acesso para uma plataforma completa de automação residencial e IoT.
